@@ -1,24 +1,17 @@
-local function compileIfNeeded(source)
-    if os.stat(source) then
-        system.compile(source)
-    end
+-- Keep loadfile private to this script and its modules.
+local loadfile, compileNext = loadfile, function() end
+if system.compile and os.stat then
+  loadfile, compileNext = assert(loadfile("bytecode.lua"))("SCRIPTS:/imac-caller/")
+end
+local function withCompiler(wakeup)
+  if not wakeup then return end
+  return function(...)
+    compileNext()
+    return wakeup(...)
+  end
 end
 
-local function loadChunk(path)
-    local loader, err = loadfile(path)
-    if loader then return loader end
-    local compiledPath = path:gsub("%.lua$", ".luac")
-    if compiledPath ~= path then
-        local compiledLoader = loadfile(compiledPath)
-        if compiledLoader then return compiledLoader end
-    end
-    error("failed to load '" .. path .. "': " .. tostring(err))
-end
-
-compileIfNeeded("widget_impl.lua")
-compileIfNeeded("lazy.lua")
-
-local lazy = loadChunk("lazy.lua")()
+local lazy = assert(loadfile("lazy.lua"))()
 
 local function create()
     return {
@@ -46,6 +39,7 @@ local widget = lazy.wrapModule(
 )
 
 local function init()
+    widget.wakeup = withCompiler(widget.wakeup)
     system.registerWidget(widget)
 end
 

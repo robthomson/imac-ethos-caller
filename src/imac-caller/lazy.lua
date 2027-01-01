@@ -19,18 +19,6 @@ local function loadModule(path)
 
     local loader, err = loadfile(path)
     if not loader then
-        local compiledPath = path:gsub("%.lua$", ".luac")
-        if compiledPath ~= path then
-            local compiledLoader, compiledErr = loadfile(compiledPath)
-            if compiledLoader then
-                loader = compiledLoader
-            else
-                err = tostring(err) .. "; " .. tostring(compiledErr)
-            end
-        end
-    end
-
-    if not loader then
         failed[path] = true
         print("lazy: failed to load '" .. path .. "': " .. tostring(err))
         return nil
